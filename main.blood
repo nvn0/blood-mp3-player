@@ -21,7 +21,8 @@ enum Msg {
     Select(u64),
     PlayPause,
     Previous,
-    Next
+    Next,
+    Tick
 }
 
 struct State {
@@ -29,7 +30,10 @@ struct State {
     songs: Vec<str>,
     selected: u64 = 0,
     playing: bool = false,
-    started: bool = false
+    started: bool = false,
+    position: f32 = 0.0,
+    duration: f32 = 0.0,
+    tick_active: bool = false
 }
 
 fn scan_folder(folder: str) -> Vec<str>
@@ -161,10 +165,52 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             }
 
             // Progress bar (placeholder)
+            let progress = if s.duration > 0.0 {
+                s.position / s.duration
+            } else {
+                0.0
+            }
+            
+            let progress = if progress > 1.0 {
+                1.0
+            } else if progress < 0.0 {
+                0.0
+            } else {
+                progress
+            }
+            
+            let bar_bg = v.style(ui.Style {
+                bg: .Some(t.surface),
+                radius: 4.0
+            })
+            
+            let bar_fill = v.style(ui.Style {
+                bg: .Some(t.text),
+                radius: 4.0
+            })
+            
+            v.stack("progress-bar", ui.Box {
+                w: .Fill,
+                h: .Fixed(6.0)
+            }) { mut v =>
+                v.rect("progress-background", ui.Box {
+                    w: .Fill,
+                    h: .Fill,
+                    style: bar_bg
+                })
+            
+                v.rect("progress-fill", ui.Box {
+                    w: .Fixed(480.0 * progress),
+                    h: .Fill,
+                    style: bar_fill
+                })
+            }
             v.col("progress", ui.Box { gap: 5.0 }) { mut v =>
-                v.row("timestamps", ui.Box { gap: 8.0 }) { mut v =>
-                    v.text("elapsed", "0:00", muted)
-                    v.text("duration", "--:--", muted)
+                v.row("timestamps", ui.Box {
+                    gap: 8.0
+                }) { mut v =>
+                    v.text("elapsed", format_time(s.position), muted)
+                    v.text("duration", format_time(s.duration), muted)
                 }
             }
 
@@ -223,6 +269,11 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                     s.playing = false
                     s.started = false
                 }
+
+                if !s.tick_active {
+                    s.tick_active = true
+                    cmds.after(std.time.millis(250), .Tick)
+                }
             }
         }
 
@@ -272,6 +323,11 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                     s.playing = false
                     s.started = false
                 }
+
+                if !s.tick_active {
+                    s.tick_active = true
+                    cmds.after(std.time.millis(250), .Tick)
+                }
             }
         }
 
@@ -291,6 +347,41 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                     s.playing = false
                     s.started = false
                 }
+                
+                if !s.tick_active {
+                    s.tick_active = true
+                    cmds.after(std.time.millis(250), .Tick)
+                }
+            }
+        }
+        
+        .Tick => {
+            if s.started && s.playing {
+                s.position = Mp3Audio.position()
+        
+                if Mp3Audio.finished() != 0 {
+                    if s.songs.len() > 0 {
+                        s.selected = (s.selected + 1) % s.songs.len()
+        
+                        let path = std.path.join(
+                            s.folder,
+                            s.songs[s.selected]
+                        )
+        
+                        if Mp3Audio.play(path) == 0 {
+                            s.position = 0.0
+                            s.duration = Mp3Audio.duration()
+                            s.playing = true
+                        } else {
+                            s.playing = false
+                            s.started = false
+                        }
+                    }
+                }
+        
+                cmds.after(std.time.millis(250), .Tick)
+            } else {
+                s.tick_active = false
             }
         }
     }

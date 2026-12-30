@@ -11,6 +11,9 @@
 static ma_engine engine;
 static ma_sound sound;
 
+static ma_uint32 current_sample_rate = 0;
+static float current_duration = 0.0f;
+
 static int engine_ready = 0;
 static int sound_ready = 0;
 
@@ -67,6 +70,32 @@ int mp3_play(const uint8_t *path, size_t path_len)
 
     sound_ready = 1;
 
+    ma_uint32 channels = 0;
+    ma_format format;
+    
+    if (ma_sound_get_data_format(
+        &sound,
+        &format,
+        &channels,
+        &current_sample_rate,
+        NULL,
+        0
+    ) != MA_SUCCESS) {
+        ma_sound_uninit(&sound);
+        sound_ready = 0;
+        return -1;
+    }
+    
+    ma_uint64 length = 0;
+    
+    if (ma_sound_get_length_in_pcm_frames(&sound, &length) != MA_SUCCESS) {
+        ma_sound_uninit(&sound);
+        sound_ready = 0;
+        return -1;
+    }
+    
+    current_duration = (float)length / (float)current_sample_rate;
+
     result = ma_sound_start(&sound);
 
     return (int)result;
@@ -115,50 +144,22 @@ int mp3_set_volume(float volume)
 
 float mp3_position(void)
 {
-    if (!sound_ready) {
+    if (!sound_ready || current_sample_rate == 0) {
         return 0.0f;
     }
 
     ma_uint64 cursor = 0;
-    ma_uint32 sample_rate = 0;
-    ma_uint32 channels = 0;
-    ma_format format;
 
     if (ma_sound_get_cursor_in_pcm_frames(&sound, &cursor) != MA_SUCCESS) {
         return 0.0f;
     }
 
-    if (ma_sound_get_data_format(
-        &sound, &format, &channels, &sample_rate, NULL, 0
-    ) != MA_SUCCESS || sample_rate == 0) {
-        return 0.0f;
-    }
-
-    return (float)cursor / (float)sample_rate;
+    return (float)cursor / (float)current_sample_rate;
 }
 
 float mp3_duration(void)
 {
-    if (!sound_ready) {
-        return 0.0f;
-    }
-
-    ma_uint64 length = 0;
-    ma_uint32 sample_rate = 0;
-    ma_uint32 channels = 0;
-    ma_format format;
-
-    if (ma_sound_get_length_in_pcm_frames(&sound, &length) != MA_SUCCESS) {
-        return 0.0f;
-    }
-
-    if (ma_sound_get_data_format(
-        &sound, &format, &channels, &sample_rate, NULL, 0
-    ) != MA_SUCCESS || sample_rate == 0) {
-        return 0.0f;
-    }
-
-    return (float)length / (float)sample_rate;
+    return current_duration;
 }
 
 void mp3_cleanup(void)
