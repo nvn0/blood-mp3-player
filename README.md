@@ -188,3 +188,30 @@ BLOOD_CC="$HOME/Desktop/blood/wgpu-clang" blood build mp3_player.main -o mp3-pla
 - Wayland, XCB, xkbcommon, FreeType, HarfBuzz and Fontconfig development packages are required.
 - Do not modify Blood's package cache (`~/.cache/blood/v1/pkgs/`). Package integrity is verified using BLAKE3 hashes.
 - The `wgpu-clang` wrapper is only needed during compilation; it is not required to launch an already-built executable.
+
+
+
+---
+
+# Create Appimage
+
+```
+mkdir -p ~/Tools/appimage
+cd ~/Tools/appimage
+```
+
+```
+wget https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+```
+
+
+
+```
+~/Tools/appimage/linuxdeploy-x86_64.AppImage \
+    --appdir AppDir \
+    --executable AppDir/usr/bin/mp3-player \
+    --library /usr/local/lib/libwgpu_native.so \
+    --desktop-file AppDir/mp3-player.desktop \
+    --icon-file AppDir/mp3-player.svg \
+    --output appimage
+```

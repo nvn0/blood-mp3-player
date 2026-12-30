@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=MP3 Player
+Exec=mp3-player
+Icon=mp3-player
+Type=Application
+Categories=AudioVideo;Audio;Player;
+Terminal=false
