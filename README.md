@@ -204,14 +204,21 @@ cd ~/Tools/appimage
 wget https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
 ```
 
+**Nota:** Mover MP3_Player_AppDir para fora da pasta do projeto
 
+Depois de compilar na pasta do projeto executar:
 
 ```
+cp mp3-player ~/Desktop/MP3_Player_AppDir/usr/bin/mp3-player
+```
+
+Executar fora da pasta do projeto:
+```
 ~/Tools/appimage/linuxdeploy-x86_64.AppImage \
-    --appdir AppDir \
-    --executable AppDir/usr/bin/mp3-player \
+    --appdir MP3_Player_AppDir \
+    --executable MP3_Player_AppDir/usr/bin/mp3-player \
     --library /usr/local/lib/libwgpu_native.so \
-    --desktop-file AppDir/mp3-player.desktop \
-    --icon-file AppDir/mp3-player.svg \
+    --desktop-file MP3_Player_AppDir/mp3-player.desktop \
+    --icon-file MP3_Player_AppDir/mp3-player.svg \
     --output appimage
 ```
