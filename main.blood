@@ -76,14 +76,20 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let root_style = v.style(ui.Style {
         bg: .Some(t.bg),
         pad: ui.Insets.all(20.0)
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR)
     })
 
     let muted = v.style(ui.Style {
         color: .Some(t.muted)
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR)
     })
 
     let title_style = v.style(ui.Style {
         font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD)
+    })
+
+    let list_style = v.style(ui.Style {
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR)
     })
 
     let selected_style = v.style(ui.Style {
@@ -128,11 +134,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         }) { mut v =>
 
             if s.songs.len() == 0 {
-                v.text(
-                    "empty-library",
-                    "No MP3 files found in this folder.",
-                    muted
-                )
+                v.text( "empty-library", "No MP3 files found in this folder.", muted)
             } else {
                 for i in 0..s.songs.len() {
                     let row_style = if s.selected == i {
@@ -146,11 +148,12 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                         style: row_style
                     }) { mut v =>
                         v.on_click(.Select(i))
-                        v.label("${i + 1}. ${s.songs[i]}")
+                        v.text("song-${i}", "${i + 1}. ${s.songs[i]}", list_style)
                     }
                 }
             }
         }
+        ui.kit.divider_h(mut v, "library-divider", .Dark)
 
         // Player
         v.col("player", ui.Box { gap: 12.0 }) { mut v =>
