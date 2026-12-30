@@ -14,13 +14,11 @@ Package {
             "mp3_position",
             "mp3_duration",
             "mp3_cleanup"
+            "mp3_finished"
         ]
 
         common: Link {
-            c_sources: [
-                "player.c",
-                "vendor/miniaudio/miniaudio.c"
-            ]
+            c_sources: ["player.c"]
             include_dirs: ["vendor/miniaudio"]
         }
     }

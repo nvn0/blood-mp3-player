@@ -1,9 +1,12 @@
+#define MINIAUDIO_IMPLEMENTATION
+#include "miniaudio.h"
+
 #include <stdint.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "miniaudio.h"
+
 
 static ma_engine engine;
 static ma_sound sound;
@@ -169,4 +172,13 @@ void mp3_cleanup(void)
         ma_engine_uninit(&engine);
         engine_ready = 0;
     }
+}
+
+int mp3_finished(void)
+{
+    if (!sound_ready) {
+        return 1;
+    }
+
+    return ma_sound_at_end(&sound) ? 1 : 0;
 }

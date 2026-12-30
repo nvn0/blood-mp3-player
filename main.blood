@@ -11,6 +11,7 @@ extern service Mp3Audio {
     fn position() -> f32 = "mp3_position"
     fn duration() -> f32 = "mp3_duration"
     fn cleanup() -> () = "mp3_cleanup"
+    fn finished() -> i32 = "mp3_finished"
 }
 
 
@@ -27,7 +28,8 @@ struct State {
     folder: str,
     songs: Vec<str>,
     selected: u64 = 0,
-    playing: bool = false
+    playing: bool = false,
+    started: bool = false
 }
 
 fn scan_folder(folder: str) -> Vec<str>
@@ -48,6 +50,18 @@ fn scan_folder(folder: str) -> Vec<str>
     }
 
     songs
+}
+
+fn format_time(seconds: f32) -> str {
+    let total = seconds.to_u64()
+    let minutes = total / 60
+    let remaining = total % 60
+
+    if remaining < 10 {
+        "${minutes}:0${remaining}"
+    } else {
+        "${minutes}:${remaining}"
+    }
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
@@ -184,29 +198,57 @@ fn draw(s: State, mut v: ui.View<Msg>) {
 
                 v.button("next", "Next", .Next)
             }
-
-            v.row("volume", ui.Box { gap: 8.0 }) { mut v =>
-                v.text("volume-icon", "VOL", muted)
-                v.text("volume-value", "65%", muted)
-            }
         }
     }
 }
 
+
 fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
-    -> ui.Cmds<Msg> {
+    -> ui.Cmds<Msg> needs { Mp3Audio } {
 
     match msg {
         .Select(index) => {
             if index < s.songs.len() {
                 s.selected = index
-                s.playing = false
+
+                let path = std.path.join(
+                    s.folder,
+                    s.songs[index]
+                )
+
+                if Mp3Audio.play(path) == 0 {
+                    s.playing = true
+                    s.started = true
+                } else {
+                    s.playing = false
+                    s.started = false
+                }
             }
         }
 
         .PlayPause => {
             if s.songs.len() > 0 {
-                s.playing = !s.playing
+                if s.started {
+                    if s.playing {
+                        if Mp3Audio.pause() == 0 {
+                            s.playing = false
+                        }
+                    } else {
+                        if Mp3Audio.resume() == 0 {
+                            s.playing = true
+                        }
+                    }
+                } else {
+                    let path = std.path.join(
+                        s.folder,
+                        s.songs[s.selected]
+                    )
+
+                    if Mp3Audio.play(path) == 0 {
+                        s.playing = true
+                        s.started = true
+                    }
+                }
             }
         }
 
@@ -218,14 +260,37 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                     s.selected -= 1
                 }
 
-                s.playing = false
+                let path = std.path.join(
+                    s.folder,
+                    s.songs[s.selected]
+                )
+
+                if Mp3Audio.play(path) == 0 {
+                    s.playing = true
+                    s.started = true
+                } else {
+                    s.playing = false
+                    s.started = false
+                }
             }
         }
 
         .Next => {
             if s.songs.len() > 0 {
                 s.selected = (s.selected + 1) % s.songs.len()
-                s.playing = false
+
+                let path = std.path.join(
+                    s.folder,
+                    s.songs[s.selected]
+                )
+
+                if Mp3Audio.play(path) == 0 {
+                    s.playing = true
+                    s.started = true
+                } else {
+                    s.playing = false
+                    s.started = false
+                }
             }
         }
     }
@@ -233,9 +298,14 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
     move cmds
 }
 
-pub fn main() -> u8 fails { std.sys.IoError } {
-    provide { std.sys.Host, ui.WindowHost } {
 
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide {
+        Mp3Audio,
+        std.sys.Host,
+        ui.WindowHost
+    } {
         let args = std.os.args()
 
         let folder = if args.len() > 0 {
@@ -247,7 +317,11 @@ pub fn main() -> u8 fails { std.sys.IoError } {
 
         let songs = scan_folder(folder.clone())?
 
-        ui.run(
+        if Mp3Audio.init() != 0 {
+            return 1
+        }
+
+        let exit_code = ui.run(
             "MP3 Player",
             520.0,
             620.0,
@@ -258,5 +332,9 @@ pub fn main() -> u8 fails { std.sys.IoError } {
             draw,
             on
         )
+
+        Mp3Audio.cleanup()
+
+        exit_code
     }
 }

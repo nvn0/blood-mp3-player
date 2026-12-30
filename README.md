@@ -1,4 +1,4 @@
-# Blood MP3 Player — interface prototype
+# Blood MP3 Player - interface prototype
 
 A small native GUI prototype for a local MP3 player, using Blood's `ui` package.
 
@@ -157,6 +157,28 @@ BLOOD_CC="$PWD/wgpu-clang" blood build ui.smoke.main -o smoke
 ```
 
 A successful test should produce `out.png` and report GPU submission statistics.
+
+
+
+
+# Add miniaudio
+
+```
+mkdir -p vendor/miniaudio
+```
+
+```
+curl -L   https://raw.githubusercontent.com/mackron/miniaudio/0.11.21/miniaudio.h   -o vendor/miniaudio/miniaudio.h
+```
+
+
+
+Used command for compile:
+```
+BLOOD_CC="$HOME/Desktop/blood/wgpu-clang" blood build mp3_player.main -o mp3-player
+```
+
+
 
 ### Notes
 
