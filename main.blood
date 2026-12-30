@@ -385,6 +385,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         std.sys.Host,
         ui.WindowHost
     } {
+    	// ./MP3_Player-x86_64.AppImage "/path/musicas" // choose another folder
         let args = std.os.args()
 
         let folder = if args.len() > 0 {
