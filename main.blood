@@ -1,0 +1,262 @@
+namespace mp3_player
+
+
+extern service Mp3Audio {
+    fn init() -> i32 = "mp3_init"
+    fn play(path: [u8]) -> i32 = "mp3_play"
+    fn pause() -> i32 = "mp3_pause"
+    fn resume() -> i32 = "mp3_resume"
+    fn stop() -> i32 = "mp3_stop"
+    fn set_volume(volume: f32) -> i32 = "mp3_set_volume"
+    fn position() -> f32 = "mp3_position"
+    fn duration() -> f32 = "mp3_duration"
+    fn cleanup() -> () = "mp3_cleanup"
+}
+
+
+
+@derive(Copy, Eq)
+enum Msg {
+    Select(u64),
+    PlayPause,
+    Previous,
+    Next
+}
+
+struct State {
+    folder: str,
+    songs: Vec<str>,
+    selected: u64 = 0,
+    playing: bool = false
+}
+
+fn scan_folder(folder: str) -> Vec<str>
+    needs { std.sys.Fs }
+    fails { std.sys.IoError } {
+
+    let entries = std.sys.Fs.list(folder)?
+    let songs: Vec<str> = []
+
+    for entry in entries {
+        if entry.kind == std.sys.FileKind.File {
+            let lower_name = std.text.ascii_lower_str(entry.name)
+
+            if lower_name.ends_with(".mp3") {
+                songs.push(entry.name.clone())
+            }
+        }
+    }
+
+    songs
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+
+    let root_style = v.style(ui.Style {
+        bg: .Some(t.bg),
+        pad: ui.Insets.all(20.0)
+    })
+
+    let muted = v.style(ui.Style {
+        color: .Some(t.muted)
+    })
+
+    let title_style = v.style(ui.Style {
+        font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD)
+    })
+
+    let selected_style = v.style(ui.Style {
+        bg: .Some(t.surface),
+        pad: ui.Insets.all(10.0)
+    })
+
+    let normal_style = v.style(ui.Style {
+        bg: .Some(t.bg),
+        pad: ui.Insets.all(10.0)
+    })
+
+    let current_title = if s.songs.len() > 0 {
+        s.songs[s.selected]
+    } else {
+        "No music found"
+    }
+
+    v.col("root", ui.Box {
+        h: .Fill,
+        gap: 14.0,
+        style: root_style
+    }) { mut v =>
+
+        // Header
+        v.row("header", ui.Box { gap: 8.0 }) { mut v =>
+            v.text("app-title", "MUSIC PLAYER", title_style)
+            v.text("format", "MP3", muted)
+        }
+
+        // Library
+        v.row("library-header", ui.Box { gap: 8.0 }) { mut v =>
+            v.text("library-title", "Library", muted)
+            v.text("track-count", "${s.songs.len()} tracks", muted)
+        }
+
+        v.text("folder-path", s.folder, muted)
+
+        v.scroll("library", ui.Box {
+            h: .Fill,
+            gap: 4.0
+        }) { mut v =>
+
+            if s.songs.len() == 0 {
+                v.text(
+                    "empty-library",
+                    "No MP3 files found in this folder.",
+                    muted
+                )
+            } else {
+                for i in 0..s.songs.len() {
+                    let row_style = if s.selected == i {
+                        selected_style
+                    } else {
+                        normal_style
+                    }
+
+                    v.row_ix(i, ui.Box {
+                        gap: 8.0,
+                        style: row_style
+                    }) { mut v =>
+                        v.on_click(.Select(i))
+                        v.label("${i + 1}. ${s.songs[i]}")
+                    }
+                }
+            }
+        }
+
+        // Player
+        v.col("player", ui.Box { gap: 12.0 }) { mut v =>
+
+            v.text("now-playing-label", "NOW PLAYING", muted)
+
+            v.row("track-info", ui.Box { gap: 8.0 }) { mut v =>
+                v.col("track-names", ui.Box { gap: 3.0 }) { mut v =>
+                    v.text("track-title", current_title, title_style)
+                    v.text("track-artist", "", muted)
+                }
+
+                v.text("music-note", "♫", title_style)
+            }
+
+            // Progress bar (placeholder)
+            v.col("progress", ui.Box { gap: 5.0 }) { mut v =>
+                v.row("timestamps", ui.Box { gap: 8.0 }) { mut v =>
+                    v.text("elapsed", "0:00", muted)
+                    v.text("duration", "--:--", muted)
+                }
+            }
+
+            // Controls
+            v.row("controls", ui.Box {
+                gap: 18.0,
+                align: .Center
+            }) { mut v =>
+
+                v.button("previous", "Previous", .Previous)
+
+                let play_label = if s.playing {
+                    "Pause"
+                } else {
+                    "Play"
+                }
+
+                ui.kit.button(
+                    mut v,
+                    "play-pause",
+                    play_label,
+                    ui.kit.ButtonStyle {
+                        kind: .Primary,
+                        size: .Lg,
+                        fill: false,
+                        disabled: s.songs.len() == 0
+                    },
+                    .Dark,
+                    .PlayPause
+                )
+
+                v.button("next", "Next", .Next)
+            }
+
+            v.row("volume", ui.Box { gap: 8.0 }) { mut v =>
+                v.text("volume-icon", "VOL", muted)
+                v.text("volume-value", "65%", muted)
+            }
+        }
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
+    -> ui.Cmds<Msg> {
+
+    match msg {
+        .Select(index) => {
+            if index < s.songs.len() {
+                s.selected = index
+                s.playing = false
+            }
+        }
+
+        .PlayPause => {
+            if s.songs.len() > 0 {
+                s.playing = !s.playing
+            }
+        }
+
+        .Previous => {
+            if s.songs.len() > 0 {
+                if s.selected == 0 {
+                    s.selected = s.songs.len() - 1
+                } else {
+                    s.selected -= 1
+                }
+
+                s.playing = false
+            }
+        }
+
+        .Next => {
+            if s.songs.len() > 0 {
+                s.selected = (s.selected + 1) % s.songs.len()
+                s.playing = false
+            }
+        }
+    }
+
+    move cmds
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host, ui.WindowHost } {
+
+        let args = std.os.args()
+
+        let folder = if args.len() > 0 {
+            args[0].clone()
+        } else {
+            let home = std.sys.Env.var("HOME") ?? "."
+            std.path.join(home, "Music")
+        }
+
+        let songs = scan_folder(folder.clone())?
+
+        ui.run(
+            "MP3 Player",
+            520.0,
+            620.0,
+            State {
+                folder: folder,
+                songs: songs
+            },
+            draw,
+            on
+        )
+    }
+}

@@ -1,0 +1,36 @@
+Package {
+    name: "mp3_player"
+    version: "0.1.0"
+    entry: "mp3_player.main"
+
+    ffi: Ffi {
+        symbols: [
+            "mp3_init",
+            "mp3_play",
+            "mp3_pause",
+            "mp3_resume",
+            "mp3_stop",
+            "mp3_set_volume",
+            "mp3_position",
+            "mp3_duration",
+            "mp3_cleanup"
+        ]
+
+        common: Link {
+            c_sources: [
+                "player.c",
+                "vendor/miniaudio/miniaudio.c"
+            ]
+            include_dirs: ["vendor/miniaudio"]
+        }
+    }
+
+    deps: [
+        Dep {
+            name: "ui"
+            source: .Blood
+            allow_ffi: true
+            allow_callbacks: ["blood_ui_live_relayout_cb"]
+        }
+    ]
+}
