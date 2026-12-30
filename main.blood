@@ -12,6 +12,7 @@ extern service Mp3Audio {
     fn duration() -> f32 = "mp3_duration"
     fn cleanup() -> () = "mp3_cleanup"
     fn finished() -> i32 = "mp3_finished"
+    fn seek(seconds: f32) -> i32 = "mp3_seek"
 }
 
 
@@ -208,7 +209,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             v.col("progress", ui.Box { gap: 5.0 }) { mut v =>
                 v.row("timestamps", ui.Box {
                     gap: 8.0
-                }) { mut v =>
+                }) { mut v => 
                     v.text("elapsed", format_time(s.position), muted)
                     v.text("duration", format_time(s.duration), muted)
                 }
@@ -263,11 +264,10 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                 )
 
                 if Mp3Audio.play(path) == 0 {
+                    s.position = 0.0
+                    s.duration = Mp3Audio.duration()
                     s.playing = true
                     s.started = true
-                } else {
-                    s.playing = false
-                    s.started = false
                 }
 
                 if !s.tick_active {
@@ -296,6 +296,8 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                     )
 
                     if Mp3Audio.play(path) == 0 {
+                        s.position = 0.0
+                        s.duration = Mp3Audio.duration()
                         s.playing = true
                         s.started = true
                     }
@@ -317,11 +319,10 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                 )
 
                 if Mp3Audio.play(path) == 0 {
+                    s.position = 0.0
+                    s.duration = Mp3Audio.duration()
                     s.playing = true
                     s.started = true
-                } else {
-                    s.playing = false
-                    s.started = false
                 }
 
                 if !s.tick_active {
@@ -341,11 +342,10 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                 )
 
                 if Mp3Audio.play(path) == 0 {
+                    s.position = 0.0
+                    s.duration = Mp3Audio.duration()
                     s.playing = true
                     s.started = true
-                } else {
-                    s.playing = false
-                    s.started = false
                 }
                 
                 if !s.tick_active {
@@ -357,8 +357,6 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
         
         .Tick => {
             if s.started && s.playing {
-                s.position = Mp3Audio.position()
-        
                 if Mp3Audio.finished() != 0 {
                     if s.songs.len() > 0 {
                         s.selected = (s.selected + 1) % s.songs.len()
@@ -377,9 +375,15 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                             s.started = false
                         }
                     }
+                } else {
+                    s.position = Mp3Audio.position()
                 }
         
-                cmds.after(std.time.millis(250), .Tick)
+                if s.playing {
+                    cmds.after(std.time.millis(250), .Tick)
+                } else {
+                    s.tick_active = false
+                }
             } else {
                 s.tick_active = false
             }

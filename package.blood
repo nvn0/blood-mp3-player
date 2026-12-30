@@ -15,6 +15,7 @@ Package {
             "mp3_duration",
             "mp3_cleanup"
             "mp3_finished"
+            "mp3_seek"
         ]
 
         common: Link {
