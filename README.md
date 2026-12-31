@@ -1,7 +1,7 @@
 
 Written in
 
-<img align="left" alt="blood" width="150" src="https://raw.githubusercontent.com/anomalyco/blood/refs/heads/dev/docs/assets/blood.svg">
+<img align="leftr" alt="blood" width="150" src="https://raw.githubusercontent.com/anomalyco/blood/refs/heads/dev/docs/assets/blood.svg">
 
 
 # Blood MP3 Player - interface prototype
