@@ -227,8 +227,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
 }
 
 
-fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
-    -> ui.Cmds<Msg> needs { Mp3Audio } {
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Mp3Audio } {
 
     match msg {
         .Select(index) => {
@@ -331,25 +330,25 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                     s.playing = true
                     s.started = true
                 }
-                
+
                 if !s.tick_active {
                     s.tick_active = true
                     cmds.after(std.time.millis(250), .Tick)
                 }
             }
         }
-        
+
         .Tick => {
             if s.started && s.playing {
                 if Mp3Audio.finished() != 0 {
                     if s.songs.len() > 0 {
                         s.selected = (s.selected + 1) % s.songs.len()
-        
+
                         let path = std.path.join(
                             s.folder,
                             s.songs[s.selected]
                         )
-        
+
                         if Mp3Audio.play(path) == 0 {
                             s.position = 0.0
                             s.duration = Mp3Audio.duration()
@@ -362,7 +361,7 @@ fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>)
                 } else {
                     s.position = Mp3Audio.position()
                 }
-        
+
                 if s.playing {
                     cmds.after(std.time.millis(250), .Tick)
                 } else {
