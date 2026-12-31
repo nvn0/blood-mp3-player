@@ -3,6 +3,7 @@ Written in
 
 <img align="leftr" alt="blood" width="150" src="https://raw.githubusercontent.com/anomalyco/blood/refs/heads/dev/docs/assets/blood.svg">
 
+(some)
 
 # Blood MP3 Player - interface prototype
 
